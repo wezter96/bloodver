@@ -1,7 +1,7 @@
 {
   "name": "bloodver",
-  "version": "0.1.0",
-  "description": "Native SemVer CLI written in Blood for release checks on Apple Silicon",
+  "version": "0.1.1",
+  "description": "Alpha: native SemVer release checks written in Blood. Requires macOS 15+ on Apple Silicon.",
   "bin": {
     "bloodver": "bloodver"
   },
@@ -11,7 +11,8 @@
     "package.blood",
     "package.lock",
     "verify.mjs",
-    "notices"
+    "notices",
+    "docs/speed.svg"
   ],
   "os": [
     "darwin"

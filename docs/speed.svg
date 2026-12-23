@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 404" role="img" aria-labelledby="title desc" font-family="Helvetica,Arial,sans-serif" fill="#fff5f6">
+<title id="title">Bloodver CLI benchmarks on Apple Silicon</title>
+<desc id="desc">Second run medians in milliseconds. Validation 3.90 versus 60.93. Release check 3.05 versus 52.40.</desc>
+<rect width="840" height="404" rx="16" fill="#140b0d"/>
+<path d="M47 22Q20 57 47 61Q74 57 47 22" fill="#ef304d"/>
+<text x="76" y="52" font-size="30" font-weight="bold">bloodver</text>
+<text x="805" y="49" text-anchor="end" font-size="17" fill="#dbcacf">Median time in ms · Shorter is better</text>
+<g transform="translate(34 104)">
+<text font-size="21" font-weight="bold">Validate a version</text><text x="770" text-anchor="end" font-size="21" font-weight="bold" fill="#ff7184">15.6× faster</text>
+<g transform="translate(0 22)" font-size="18"><text y="18">bloodver</text><rect x="110" width="35.10" height="23" rx="4" fill="#ef304d"/><text x="157.10" y="18" font-weight="bold">3.90</text></g>
+<g transform="translate(0 60)" font-size="18"><text y="18">semver</text><rect x="110" width="548.37" height="23" rx="4" fill="#998589"/><text x="670.37" y="18" font-weight="bold">60.93</text></g></g>
+<g transform="translate(34 236)">
+<text font-size="21" font-weight="bold">Check a release tag</text><text x="770" text-anchor="end" font-size="21" font-weight="bold" fill="#ff7184">17.2× faster</text>
+<g transform="translate(0 22)" font-size="18"><text y="18">bloodver</text><rect x="110" width="27.45" height="23" rx="4" fill="#ef304d"/><text x="149.45" y="18" font-weight="bold">3.05</text></g>
+<g transform="translate(0 60)" font-size="18"><text y="18">semver</text><rect x="110" width="471.60" height="23" rx="4" fill="#998589"/><text x="593.60" y="18" font-weight="bold">52.40</text></g></g>
+<text x="34" y="379" font-size="16" fill="#dbcacf">Apple Silicon · 31 launches per CLI · Run 2 · Includes startup · semver 7.8.6 on Node 24.20.0</text>
+</svg>

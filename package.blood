@@ -1,6 +1,6 @@
 Package {
     name: "bloodver"
-    version: "0.1.0"
+    version: "0.1.1"
     entry: "bloodver.main"
     deps: [Dep { name: "semver", source: .Blood }]
 }

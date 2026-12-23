@@ -1,6 +1,15 @@
 # Bloodver
 
-Check a release tag in one native command. The npm binary runs on Apple Silicon with macOS 15 or later. No runtime dependencies.
+Check a release tag in one native command. No runtime dependencies.
+
+> [!WARNING]
+> **Alpha, version 0.1.1.** Blood itself is early pre-alpha. The npm binary requires macOS 15 or later on Apple Silicon. Bloodver is independent of the npm, node-semver and Blood teams. None of them endorses this project.
+>
+> Bloodver accepts complete versions only. It does not support npm ranges or provide a JavaScript API. Check it against your release tags before relying on it in CI.
+
+![CLI benchmark on Apple Silicon. Bloodver took 3.90 ms to validate a version and 3.05 ms to check a release, versus 60.93 and 52.40 ms for semver.](https://raw.githubusercontent.com/wezter96/bloodver/v0.1.1/docs/speed.svg)
+
+The chart shows the second run, including process startup. [See both runs and the benchmark method](#command-line-benchmark).
 
 ```sh
 npm install --save-dev bloodver
