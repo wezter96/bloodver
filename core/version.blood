@@ -1,0 +1,202 @@
+namespace bloodver
+
+priv const LIMIT: u64 = 9007199254740991
+priv fn digit(c: u8) -> bool { c >= 48 && c <= 57 }
+priv fn numeric(s: str) -> bool {
+    for i in 0..s.len() { if !digit(s.byte(i)) { return false } }
+    !s.is_empty()
+}
+
+priv fn identifiers(s: str, pre: bool, loose: bool) -> str {
+    let result = ""
+    for id in s.split(".") {
+        if id.is_empty() { return "" }
+        for i in 0..id.len() {
+            let c = id.byte(i)
+            if !(digit(c) || c == 45 || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)) { return "" }
+        }
+        if !result.is_empty() { result.push(".") }
+        if pre && numeric(id) {
+            if !loose && id.len() > 1 && id.starts_with("0") { return "" }
+            let n = std.num.parse_u64(id) ?? LIMIT
+            if n < LIMIT { result.push("$n") } else { result.push(id) }
+        } else { result.push(id) }
+    }
+    result
+}
+
+priv fn normalize(s: str, loose: bool) -> str {
+    let i: u64 = 0
+    if loose {
+        while i < s.len() && (s.byte(i) == 118 || s.byte(i) == 61 || s.byte(i) == 32) { i += 1 }
+    } else if s.starts_with("v") { i = 1 }
+    let out = ""
+    for k in 0..3 {
+        if k != 0 {
+            if i >= s.len() || s.byte(i) != 46 { return "" }
+            i += 1
+            out.push(".")
+        }
+        let start = i
+        while i < s.len() && digit(s.byte(i)) { i += 1 }
+        if i == start || (!loose && i > start + 1 && s.byte(start) == 48) { return "" }
+        let n = std.num.parse_u64(s[start..i]) ?? (LIMIT + 1)
+        if n > LIMIT { return "" }
+        out.push("$n")
+    }
+    if i < s.len() && s.byte(i) != 43 {
+        if s.byte(i) == 45 && !(loose && i+1 == s.len()) { i += 1 } else if !loose { return "" }
+        let start = i
+        while i < s.len() && s.byte(i) != 43 { i += 1 }
+        let pre = identifiers(s[start..i], true, loose)
+        if pre.is_empty() { return "" }
+        out.push("-$pre")
+    }
+    if i < s.len() {
+        let build = identifiers(s[i+1..s.len()], false, loose)
+        if build.is_empty() { return "" }
+        out.push("+$build")
+    }
+    out
+}
+
+priv fn compare_ids(a: str, b: str) -> i32 {
+    if a == b { return 0 }
+    let x = numeric(a)
+    let y = numeric(b)
+    if x != y { return if x { -1 } else { 1 } }
+    if x && a.len() != b.len() { return if a.len() < b.len() { -1 } else { 1 } }
+    if a < b { -1 } else { 1 }
+}
+
+priv fn compare_list(a: str, b: str) -> i32 {
+    let x = a.split(".")
+    let y = b.split(".")
+    for i in 0..x.len() {
+        if i >= y.len() { return 1 }
+        let c = compare_ids(x[i], y[i])
+        if c != 0 { return c }
+    }
+    if x.len() == y.len() { 0 } else { -1 }
+}
+
+priv fn precedence(a: str, b: str) -> i32 {
+    let i = a.find("-") ?? a.len()
+    let j = b.find("-") ?? b.len()
+    let c = compare_list(a[0..i], b[0..j])
+    if c != 0 { return c }
+    if i == a.len() { return if j == b.len() { 0 } else { 1 } }
+    if j == b.len() { return -1 }
+    compare_list(a[i+1..a.len()], b[j+1..b.len()])
+}
+
+@export("bv_compare")
+pub fn compare(a: [u8], b: [u8]) -> i32 {
+    if plain(a) && plain(b) { return plain_order(a,b) }
+    precedence(std.text.from_utf8_slice(a) ?? "", std.text.from_utf8_slice(b) ?? "")
+}
+
+@export("bv_run")
+pub fn run(op: u32, input: [u8], flags: u32, mut out: [u8]) -> u32 {
+    let s = std.text.from_utf8_slice(input) ?? ""
+    let result = match op {
+        0 => normalize(s, flags % 2 == 1),
+        1 => expand(s, flags % 2 == 1, flags >= 2),
+        2 => bump(s),
+        _ => "",
+    }
+    if result.len() <= out.len() {
+        for i in 0..result.len() { out[i] = result.byte(i) }
+    }
+    result.len().to_u32()
+}
+
+test "version checks" {
+    assert normalize("v1.0.0-rc.2+123", false) == "1.0.0-rc.2+123"
+    assert normalize("1.0.0-02", false) == ""
+    assert precedence("1.0.0-rc.9", "1.0.0-rc.10") == -1
+}
+
+// Fast path for the common three-component form. Fall back to the full
+// parser for prefixes, suffixes, whitespace or long components.
+priv fn plain(v: [u8]) -> bool {
+    let count: u64 = 0
+    let start: u64 = 0
+    for i in 0..v.len() {
+        if v[i] == 46 {
+            if i == start || count == 2 { return false }
+            count += 1
+            start = i+1
+        } else if !digit(v[i]) || i-start >= 15 || (i > start && v[start] == 48) { return false }
+    }
+    count == 2 && start < v.len()
+}
+
+
+priv fn plain_order(a: [u8], b: [u8]) -> i32 {
+    let i: u64 = 0
+    let j: u64 = 0
+    for k in 0..3 {
+        let start = i
+        let other = j
+        while i < a.len() && a[i] != 46 { i += 1 }
+        while j < b.len() && b[j] != 46 { j += 1 }
+        if i-start < j-other { return -1 }
+        if i-start > j-other { return 1 }
+        for n in 0..(i-start) {
+            if a[start+n] < b[other+n] { return -1 }
+            if a[start+n] > b[other+n] { return 1 }
+        }
+        i += 1
+        j += 1
+    }
+    0
+}
+
+// The input may be returned unchanged when the core is canonical and
+// every prerelease component satisfies the ASCII and leading-zero rules.
+priv fn canonical_bytes(v: [u8]) -> bool {
+    let split: u64 = 0
+    while split < v.len() && v[split] != 45 { split += 1 }
+    if !plain(v[0..split]) { return false }
+    if split == v.len() { return true }
+    let start = split+1
+    let number = true
+    for i in start..=v.len() {
+        if i == v.len() || v[i] == 46 {
+            if i == start || (number && i-start > 1 && v[start] == 48) { return false }
+            start = i+1
+            number = true
+        } else if !digit(v[i]) {
+            let c = v[i]
+            if !(c == 45 || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)) { return false }
+            number = false
+        }
+    }
+    true
+}
+
+// Return a slice of a verified tag, including any build metadata.
+// A zero length asks the caller to use the normalizing parser.
+@export("bv_tag")
+pub fn tag(v: [u8]) -> u32 {
+    let start: u64 = if v.len() > 0 && v[0] == 118 { 1 } else { 0 }
+    let i = start
+    while i < v.len() && v[i] != 43 { i += 1 }
+    if !canonical_bytes(v[start..i]) { return 0 }
+    if i < v.len() {
+        let empty = true
+        for k in (i+1)..v.len() {
+            let c = v[k]
+            if c == 46 {
+                if empty { return 0 }
+                empty = true
+            } else {
+                if !(digit(c) || c == 45 || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)) { return 0 }
+                empty = false
+            }
+        }
+        if empty { return 0 }
+    }
+    (v.len()-start).to_u32()
+}

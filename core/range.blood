@@ -1,0 +1,98 @@
+namespace bloodver
+
+// Expand a partial version and its operator to primitive comparators.
+// L and R denote the inclusive endpoints of a hyphen range.
+priv fn expand(token: str, loose: bool, include: bool) -> str {
+    let pos: u64 = 0
+    while pos < token.len() {
+        let c = token.byte(pos)
+        if c != 60 && c != 62 && c != 61 && c != 94 && c != 126 && c != 76 && c != 82 { break }
+        pos += 1
+    }
+    let op = token[0..pos].clone()
+    if op == "~>" { op = "~" }
+    if op == "=" { op = "" }
+    if !(op == "" || op == ">" || op == ">=" || op == "<" || op == "<=" || op == "^" || op == "~" || op == "L" || op == "R") { return "!" }
+    if pos < token.len() && token.byte(pos) == 118 { pos += 1 }
+    let raw = token[pos..token.len()].clone()
+    let full = normalize(raw, loose)
+    let cut = std.num.min(raw.find("-") ?? raw.len(), raw.find("+") ?? raw.len())
+    let parts = raw[0..cut].clone().split(".")
+    let width: u64 = 0
+    let a: u64 = 0
+    let b: u64 = 0
+    let c: u64 = 0
+    if !full.is_empty() {
+        let core = full[0..std.num.min(full.find("-") ?? full.len(), full.find("+") ?? full.len())].clone().split(".")
+        a = std.num.parse_u64(core[0]) ?? 0
+        b = std.num.parse_u64(core[1]) ?? 0
+        c = std.num.parse_u64(core[2]) ?? 0
+        width = 3
+    } else {
+        if parts.len() > 3 { return "!" }
+        for i in 0..parts.len() {
+            let p = parts[i].clone()
+            if p == "*" || p == "x" || p == "X" { continue }
+            if !numeric(p) || (!loose && p.len() > 1 && p.starts_with("0")) { return "!" }
+            let n = std.num.parse_u64(p) ?? (LIMIT+1)
+            if n > LIMIT { return "!" }
+            if i != width { return "!" }
+            if i == 0 { a = n } else if i == 1 { b = n }
+            width += 1
+        }
+        if width == 3 || (cut < raw.len() && parts.len() < 3 && raw.byte(cut) != 43) { return "!" }
+    }
+    if width == 0 { return if op == "<" || op == ">" { "<0.0.0-0" } else { "" } }
+    let base = "$a.$b.$c"
+    let low = if width == 3 { full[0..full.find("+") ?? full.len()].clone() } else { base.clone() }
+    let z = if include { "-0" } else { "" }
+    let upper = if width == 1 || (op == "^" && a > 0) { "${a+1}.0.0" }
+        else if op == "^" && b == 0 && width == 3 { "0.0.${c+1}" }
+        else { "$a.${b+1}.0" }
+    if op == "L" { return if low == base { ">=$low$z" } else { ">=$low" } }
+    if op == "R" {
+        if width < 3 { return "<$upper-0" }
+        if include && low == base { return "<$a.$b.${c+1}-0" }
+        return "<=$low"
+    }
+    if op == "~" || op == "^" {
+        let suffix = if width < 3 { z.clone() } else { "" }
+        return ">=$low$suffix <$upper-0"
+    }
+    if width == 3 { return "$op$low" }
+    if op == ">" { return ">=$upper$z" }
+    if op == "<" { return "<$base-0" }
+    if op == "<=" { return "<$upper-0" }
+    if op == ">=" { return ">=$base$z" }
+    ">=$base$z <$upper-0"
+}
+
+// A group is a conjunction. A prerelease needs an explicit comparator
+// on the same core version unless the caller opted into prereleases.
+@export("bv_test")
+pub fn test_group(version: [u8], group: [u8], include: u32) -> u32 {
+    let v = std.text.from_utf8_slice(version) ?? ""
+    let expression = std.text.from_utf8_slice(group) ?? ""
+    let stem = v.find("-") ?? v.len()
+    let allowed = include != 0 || stem == v.len()
+    for part in expression.split(" ") {
+        if part.is_empty() { continue }
+        let offset: u64 = if part.starts_with("<=") || part.starts_with(">=") { 2 }
+            else if part.starts_with("<") || part.starts_with(">") { 1 } else { 0 }
+        let target = part[offset..part.len()].clone()
+        let order = precedence(v, target)
+        if order == 0 && offset == 1 { return 0 }
+        if order < 0 && !part.starts_with("<") { return 0 }
+        if order > 0 && !part.starts_with(">") { return 0 }
+        let end = target.find("-") ?? target.len()
+        if end < target.len() && target[0..end] == v[0..stem] { allowed = true }
+    }
+    if allowed { 1 } else { 0 }
+}
+
+test "partial versions" {
+    assert expand("^0.2.3", false, false) == ">=0.2.3 <0.3.0-0"
+    assert expand("~1.2", false, true) == ">=1.2.0-0 <1.3.0-0"
+    assert expand("1.x.2", false, false) == "!"
+    assert bump("1.2.3-rc.3|prerelease|rc|0") == "1.2.3-rc.4"
+}

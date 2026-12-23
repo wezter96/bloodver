@@ -1,28 +1,29 @@
 {
   "name": "bloodver",
-  "version": "0.1.1",
-  "description": "Alpha: native SemVer release checks written in Blood. Requires macOS 15+ on Apple Silicon.",
+  "version": "0.2.0",
+  "description": "Alpha SemVer for Node.js, with a Blood WebAssembly core and TypeScript declarations",
   "bin": {
-    "bloodver": "bloodver"
+    "bloodver": "cli.js"
   },
   "files": [
-    "bloodver",
-    "main.blood",
-    "package.blood",
-    "package.lock",
-    "verify.mjs",
+    "cli.js",
+    "index.js",
+    "version.js",
+    "index.mjs",
+    "index.d.ts",
+    "bloodver.wasm",
+    "core/*.blood",
     "notices",
-    "docs/speed.svg"
-  ],
-  "os": [
-    "darwin"
-  ],
-  "cpu": [
-    "arm64"
+    "scripts/build.sh",
+    "scripts/wasm-link.py",
+    "docs/library.svg",
+    "docs/measurements.txt"
   ],
   "scripts": {
+    "build": "sh scripts/build.sh",
     "test": "node verify.mjs",
-    "bench": "node verify.mjs --bench"
+    "bench": "node benchmark.mjs",
+    "test:upstream": "node scripts/upstream.cjs && node scripts/upstream.cjs .bench/upstream subset"
   },
   "devDependencies": {
     "semver": "7.8.6"
@@ -30,5 +31,18 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wezter96/bloodver.git"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "require": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

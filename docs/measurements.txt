@@ -1,0 +1,51 @@
+small 256 distinct inputs
+valid Bloodver 0.93 ms, semver 4.74 ms per 10,000 calls
+compare Bloodver 4.94 ms, semver 8.49 ms per 10,000 calls
+satisfies Bloodver 20.15 ms, semver 26.11 ms per 10,000 calls
+inc Bloodver 4.47 ms, semver 5.84 ms per 10,000 calls
+distinct 10000 distinct inputs
+valid Bloodver 1.32 ms, semver 5.75 ms per 10,000 calls
+compare Bloodver 5.50 ms, semver 8.77 ms per 10,000 calls
+satisfies Bloodver 17.46 ms, semver 21.99 ms per 10,000 calls
+inc Bloodver 5.00 ms, semver 6.20 ms per 10,000 calls
+tags 10000 distinct inputs
+valid Bloodver 2.72 ms, semver 10.48 ms per 10,000 calls
+compare Bloodver 7.49 ms, semver 15.35 ms per 10,000 calls
+satisfies Bloodver 19.76 ms, semver 22.52 ms per 10,000 calls
+inc Bloodver 5.31 ms, semver 10.40 ms per 10,000 calls
+parse Bloodver 2.53 ms, semver 2.59 ms per 10,000 calls
+new Range Bloodver 76.80 ms, semver 113.90 ms per 10,000 calls
+small 256 distinct inputs
+valid Bloodver 1.05 ms, semver 5.43 ms per 10,000 calls
+compare Bloodver 3.45 ms, semver 7.64 ms per 10,000 calls
+satisfies Bloodver 14.60 ms, semver 19.57 ms per 10,000 calls
+inc Bloodver 4.95 ms, semver 6.93 ms per 10,000 calls
+distinct 10000 distinct inputs
+valid Bloodver 1.30 ms, semver 4.75 ms per 10,000 calls
+compare Bloodver 3.64 ms, semver 7.22 ms per 10,000 calls
+satisfies Bloodver 19.55 ms, semver 28.08 ms per 10,000 calls
+inc Bloodver 4.88 ms, semver 6.80 ms per 10,000 calls
+tags 10000 distinct inputs
+valid Bloodver 3.15 ms, semver 11.40 ms per 10,000 calls
+compare Bloodver 7.64 ms, semver 15.45 ms per 10,000 calls
+satisfies Bloodver 25.89 ms, semver 32.59 ms per 10,000 calls
+inc Bloodver 6.38 ms, semver 13.88 ms per 10,000 calls
+parse Bloodver 2.75 ms, semver 3.78 ms per 10,000 calls
+new Range Bloodver 80.59 ms, semver 121.18 ms per 10,000 calls
+small 256 distinct inputs
+valid Bloodver 1.24 ms, semver 5.45 ms per 10,000 calls
+compare Bloodver 4.00 ms, semver 9.40 ms per 10,000 calls
+satisfies Bloodver 16.99 ms, semver 22.93 ms per 10,000 calls
+inc Bloodver 4.07 ms, semver 6.30 ms per 10,000 calls
+distinct 10000 distinct inputs
+valid Bloodver 0.94 ms, semver 4.50 ms per 10,000 calls
+compare Bloodver 3.73 ms, semver 7.49 ms per 10,000 calls
+satisfies Bloodver 16.27 ms, semver 25.78 ms per 10,000 calls
+inc Bloodver 4.01 ms, semver 5.79 ms per 10,000 calls
+tags 10000 distinct inputs
+valid Bloodver 2.00 ms, semver 9.41 ms per 10,000 calls
+compare Bloodver 6.95 ms, semver 15.17 ms per 10,000 calls
+satisfies Bloodver 22.33 ms, semver 29.46 ms per 10,000 calls
+inc Bloodver 5.27 ms, semver 10.47 ms per 10,000 calls
+parse Bloodver 2.78 ms, semver 4.07 ms per 10,000 calls
+new Range Bloodver 63.24 ms, semver 113.27 ms per 10,000 calls

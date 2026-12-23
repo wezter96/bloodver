@@ -1,0 +1,6 @@
+Package {
+ name: "bloodver"
+ version: "0.2.0"
+ caps: []
+ ffi: Ffi { symbols: ["bv_*"] }
+}

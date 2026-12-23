@@ -1,56 +1,57 @@
 # Bloodver
 
-Check a release tag in one native command. No runtime dependencies.
+Use npm-style semantic versions and ranges from Node.js. Bloodver runs a WebAssembly core written in [Blood](https://github.com/anomalyco/blood) and has no runtime dependencies.
 
 > [!WARNING]
-> **Alpha, version 0.1.1.** Blood itself is early pre-alpha. The npm binary requires macOS 15 or later on Apple Silicon. Bloodver is independent of the npm, node-semver and Blood teams. None of them endorses this project.
+> **Alpha, 0.2.0.** Blood itself is early pre-alpha. Bloodver is independent of the npm, node-semver and Blood teams. None of them endorses this project. Check your own release rules before using it in CI.
 >
-> Bloodver accepts complete versions only. It does not support npm ranges or provide a JavaScript API. Check it against your release tags before relying on it in CI.
+> Version 0.2 changes the CLI from a native Apple Silicon binary to a Node.js program. The old CLI startup benchmark applies only to [0.1.1](https://github.com/wezter96/bloodver/tree/v0.1.1).
 
-![CLI benchmark on Apple Silicon. Bloodver took 3.90 ms to validate a version and 3.05 ms to check a release, versus 60.93 and 52.40 ms for semver.](https://raw.githubusercontent.com/wezter96/bloodver/v0.1.1/docs/speed.svg)
+## Usage
 
-The chart shows the second run, including process startup. [See both runs and the benchmark method](#command-line-benchmark).
+```js
+import semver, { satisfies, inc } from 'bloodver'
 
-```sh
-npm install --save-dev bloodver
-# In an npm script or after adding node_modules/.bin to PATH
-bloodver newer v1.5.0 v1.5.0-rc.2
-bloodver compare 1.0.0-rc.2 1.0.0-rc.10  # -1
-bloodver max v1.2.0 1.10.0 1.9.9        # 1.10.0
-bloodver valid v1.0.0+build.2            # 1.0.0+build.2
+satisfies('22.16.0', '^22.16 || ^23.11 || >=24.10') // true
+inc('1.2.3', 'preminor', 'beta') // '1.3.0-beta.0'
+semver.maxSatisfying(['1.0.0', '1.9.0', '2.0.0'], '^1') // '1.9.0'
 ```
 
-For CI, pass the candidate first. An equal or older candidate exits 1. Bad inputs, incorrect usage and output errors exit 2. Success exits 0.
+CommonJS consumers can use `const semver = require('bloodver')`. TypeScript declarations are included.
 
 ```sh
-./node_modules/.bin/bloodver newer "$RELEASE_TAG" "$PREVIOUS_TAG"
+bloodver -r '^1.0' 1.0.1 2.0.0
+bloodver -i minor 1.2.3
+bloodver newer "$RELEASE_TAG" "$PREVIOUS_TAG"
 ```
 
-Versions require major.minor.patch with optional prerelease and build identifiers. One lowercase v prefix is accepted. Core numbers must fit unsigned 64-bit integers. Build metadata never breaks ties. The max command keeps the first tied version and rejects any invalid input. Compare prints -1, 0 or 1. No npm ranges, shorthand versions or JS API.
+The newer command exits 0 for a strictly newer release, 1 for an equal or older release, and 2 for invalid input. Build metadata never breaks ties.
 
-## Command-line benchmark
+## Compatibility
 
-On one Apple Silicon Mac with Node 24.20.0 and semver 7.8.6, two runs gave these median elapsed times.
+The Blood core parses and compares versions, expands ranges, checks comparator groups and increments versions. JavaScript handles Node bindings, object construction, options, range composition, coercion and higher-level set operations. No production code imports node-semver.
 
-| Command | Bloodver | semver |
-|---|---:|---:|
-| Validate 1.2.3 | 3.90–4.43 ms | 60.93–76.50 ms |
-| Check 1.2.4 is newer than 1.2.3 | 3.05–6.49 ms | 52.40–112.30 ms |
+Targeted at the package-root API of semver 7.8.6. Deep imports, internal regex tables (`re`, `src`, `tokens`), browser bundling and identical CLI help or warnings are outside the tested surface. Large numeric prerelease identifiers are compared exactly. This can differ from JavaScript number rounding.
 
-Each run alternates order, warms each command five times and measures 31 fresh processes per command. The release check uses semver -r '>1.2.3' 1.2.4 and checks success. These timings include startup and exclude npm installation and npx. They tell you nothing about in-process JS library speed.
+## Performance
 
-## Build and verify
+![Median of three in-process runs. Bloodver was 3.65× faster for valid, 2.01× for compare, 1.48× for satisfies, 1.27× for minor increments, 1.37× for parse and 1.48× for new Range.](https://raw.githubusercontent.com/wezter96/bloodver/v0.2.0/docs/library.svg)
 
-With Blood 0.0.19 and a compatible SDK (tested with macOS SDK 26.5), run:
+Measured on one Apple Silicon Mac with Node 24.20.0 against semver 7.8.6. Each run alternated execution order, warmed up three rounds, then took the median of nine rounds. The chart shows the median times across three fresh processes. No installation, module loading or CLI startup is included.
+
+Each round uses 10,000 distinct versions. One in four has a prerelease suffix for the first four operations. The satisfies benchmark reuses one range. The last two rows construct fresh objects from stable versions and caret ranges. [Raw runs](https://github.com/wezter96/bloodver/blob/v0.2.0/docs/measurements.txt) also include repeated inputs and tags with build metadata. Results depend on inputs, runtime and hardware.
+
+## Verification
+
+Run `npm ci`, `npm test` and `npm run bench`. The shipped WebAssembly module requires no compiler. Rebuilding with `npm run build` uses Blood 0.0.19, Python 3, LLVM 22 and wasm-ld. The linker wrapper supplies a missing data layout in temporary copies of Blood metadata. Run Blood tests and lint from the core directory.
+
+To reproduce the upstream tests with Node 24, from the repository root:
 
 ```sh
-blood pkg fetch
-blood build -o bloodver
-blood test
-blood lint
-npm ci
-npm test
-npm run bench
+mkdir -p .bench/upstream
+curl -fsSL https://codeload.github.com/npm/node-semver/tar.gz/refs/tags/v7.8.6 | tar -xz -C .bench/upstream --strip-components=1
+npm install --prefix .bench --ignore-scripts tap@21.8.2
+npm run test:upstream
 ```
 
-Blood and its semver dependency are covered by the included upstream notices.
+The harness redirects the upstream package and public module imports to Bloodver, retaining the original fixtures and constants. It runs the root index, classes, functions, ranges and integration tests. The subset file has its own TAP plan and runs separately. The internal implementation, file map and CLI snapshot suites are excluded. The native directory preserves the earlier CLI source and is excluded from npm.
