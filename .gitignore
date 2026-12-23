@@ -1,0 +1,5 @@
+.blood/
+.bench/
+bloodver
+*.tgz
+node_modules/

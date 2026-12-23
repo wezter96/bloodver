@@ -1,0 +1,33 @@
+{
+  "name": "bloodver",
+  "version": "0.1.0",
+  "description": "Native SemVer CLI written in Blood for release checks on Apple Silicon",
+  "bin": {
+    "bloodver": "bloodver"
+  },
+  "files": [
+    "bloodver",
+    "main.blood",
+    "package.blood",
+    "package.lock",
+    "verify.mjs",
+    "notices"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "scripts": {
+    "test": "node verify.mjs",
+    "bench": "node verify.mjs --bench"
+  },
+  "devDependencies": {
+    "semver": "7.8.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wezter96/bloodver.git"
+  }
+}

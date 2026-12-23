@@ -1,0 +1,52 @@
+namespace bloodver
+
+priv const HELP: str = "Usage: bloodver valid VERSION | compare A B | newer CANDIDATE PREVIOUS | max VERSION...\nAccepts strict SemVer with optional v prefix. newer exits 1 unless strictly greater.\n"
+
+priv fn parse(s: str) -> semver.Version fails { semver.Error } {
+    if s.starts_with("v") { return semver.Version.parse(s[1..s.len()].clone())? }
+    semver.Version.parse(s)?
+}
+
+priv fn output(s: str) -> u8 needs { std.sys.Stdio } {
+    try { std.sys.Stdio.write_out(s)?; 0u8 } catch { std.sys.IoError { .. } => 2u8 }
+}
+
+priv fn run(a: Vec<str>) -> u8 needs { std.sys.Stdio } {
+    if a.len() == 1 && a[0] == "--help" { return output(HELP) }
+    if a.len() < 2 || !(a[0] == "max" || (a[0] == "valid" && a.len() == 2) ||
+        ((a[0] == "compare" || a[0] == "newer") && a.len() == 3)) {
+        std.sys.Stdio.eprintln(HELP)
+        return 2
+    }
+    let best = try { parse(a[1])? } catch { semver.Error { .. } => {
+        std.sys.Stdio.eprintln("Invalid version: ${a[1]}")
+        return 2
+    } }
+    for i in 2..a.len() {
+        let v = try { parse(a[i])? } catch { semver.Error { .. } => {
+            std.sys.Stdio.eprintln("Invalid version: ${a[i]}")
+            return 2
+        } }
+        let order = best.cmp_precedence(v)
+        if a[0] == "compare" {
+            return output(match order { .Less => "-1\n", .Equal => "0\n", .Greater => "1\n" })
+        }
+        if a[0] == "newer" {
+            if order is .Greater { return 0 }
+            std.sys.Stdio.eprintln("${a[1]} is not newer than ${a[i]}")
+            return 1
+        }
+        if order is .Less { best = move v }
+    }
+    output("${best.to_str()}\n")
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } { run(std.os.args()) }
+}
+
+test "SemVer precedence and tag handling" {
+    assert parse("v1.0.0-rc.2")?.cmp_precedence(parse("1.0.0-rc.10")?) is .Less
+    assert parse("1.0.0+build")?.cmp_precedence(parse("1.0.0")?) is .Equal
+    assert parse("1.0.0")?.cmp_precedence(parse("1.0.0-beta")?) is .Greater
+}
