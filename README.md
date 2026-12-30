@@ -43,7 +43,7 @@ Each round uses 10,000 distinct versions. One in four has a prerelease suffix fo
 
 ## Verification
 
-Run `npm ci`, `npm test` and `npm run bench`. The shipped WebAssembly module requires no compiler. Rebuilding with `npm run build` uses Blood 0.0.19, Python 3, LLVM 22 and wasm-ld. The linker wrapper supplies a missing data layout in temporary copies of Blood metadata. Run Blood tests and lint from the core directory.
+Run `npm ci`, `npm test` and `npm run bench`. The shipped WebAssembly module requires no compiler. Rebuilding with `npm run build` uses Blood 0.0.28, LLVM 22 and wasm-ld. Run Blood tests and lint from the core directory.
 
 To reproduce the upstream tests with Node 24, from the repository root:
 

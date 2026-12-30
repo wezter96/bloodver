@@ -15,7 +15,6 @@
     "core/*.blood",
     "notices",
     "scripts/build.sh",
-    "scripts/wasm-link.py",
     "docs/library.svg",
     "docs/measurements.txt"
   ],
